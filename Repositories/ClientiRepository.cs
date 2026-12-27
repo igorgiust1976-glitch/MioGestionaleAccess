@@ -66,22 +66,18 @@ public class ClientiRepository
             {
                 conn.Open();
 
-                string query = @"INSERT INTO Cliente ([Rag_Soc], [Cognome], [Nome], [Indirizzo], [CAP], [Città], [Provincia], [Telefono], [Email], [Note1], [Note2])
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+                string query = @"INSERT INTO Cliente ([Rag_Soc], [Indirizzo], [Referente], [Tel_1], [Tel_2], [Note_1], [Note_2])
+                                VALUES (?, ?, ?, ?, ?, ?, ?);";
 
                 using (OleDbCommand cmd = new(query, conn))
                 {
                     cmd.Parameters.AddWithValue("?", clienteRow["Rag_Soc"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Cognome"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Nome"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", clienteRow["Indirizzo"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["CAP"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Città"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Provincia"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Telefono"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Email"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Note1"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Note2"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Referente"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Tel_1"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Tel_2"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Note_1"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Note_2"] ?? DBNull.Value);
 
                     cmd.ExecuteNonQuery();
                 }
@@ -105,23 +101,18 @@ public class ClientiRepository
                 conn.Open();
 
                 string query = @"UPDATE Cliente SET 
-                               Rag_Soc = ?, Cognome = ?, Nome = ?, Indirizzo = ?, CAP = ?, 
-                               Città = ?, Provincia = ?, Telefono = ?, Email = ?, Note1 = ?, Note2 = ?
+                               Rag_Soc = ?, Indirizzo = ?, Referente = ?, Tel_1 = ?, Tel_2 = ?, Note_1 = ?, Note_2 = ?
                                WHERE ID = ?;";
 
                 using (OleDbCommand cmd = new(query, conn))
                 {
                     cmd.Parameters.AddWithValue("?", clienteRow["Rag_Soc"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Cognome"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Nome"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", clienteRow["Indirizzo"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["CAP"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Città"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Provincia"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Telefono"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Email"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Note1"] ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("?", clienteRow["Note2"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Referente"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Tel_1"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Tel_2"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Note_1"] ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("?", clienteRow["Note_2"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", clienteRow["ID"]);
 
                     cmd.ExecuteNonQuery();

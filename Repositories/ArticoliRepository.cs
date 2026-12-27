@@ -19,12 +19,33 @@ public class ArticoliRepository
         {
             using (OleDbConnection conn = new(DatabaseManager.ConnectionString))
             {
-                string query = @"SELECT Articoli.*, Tipologia_Articoli.Descrizione, Fornitori.Rag_Soc
-                                FROM Fornitori
-                                INNER JOIN (Articoli
-                                 LEFT JOIN Tipologia_Articoli ON Articoli.ID_Tipologia = Tipologia_Articoli.ID) 
-                                 ON Fornitori.ID = Articoli.ID_Fornitore 
-                                 ORDER BY Articoli.Codice_interno;";
+                string query = @"SELECT Articoli.*, Fornitori.Rag_Soc, Tipologia_Articoli.Descrizione
+                                FROM Tipologia_Articoli
+                                INNER JOIN (Fornitori INNER JOIN Articoli ON Fornitori.[ID] = Articoli.[ID_Fornitore]) 
+                                ON Tipologia_Articoli.[ID] = Articoli.[ID_Tipologia]
+                                ORDER BY Articoli.Codice_interno;";
+                OleDbDataAdapter adapter = new(query, conn);
+                DataTable dt = new();
+                adapter.Fill(dt);
+                return dt;
+            }
+        }
+        catch (Exception ex)
+        {
+            throw new Exception($"Errore nel caricamento degli articoli: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>
+    /// Recupera l'elenco essenziale degli articoli da scegliere nelle righe ordine
+    /// </summary>
+    public DataTable GetPerOrdine()
+    {
+        try
+        {
+            using (OleDbConnection conn = new(DatabaseManager.ConnectionString))
+            {
+                string query = "SELECT ID, Descrizione, Prezzo_unitario FROM Articoli ORDER BY Descrizione;";
                 OleDbDataAdapter adapter = new(query, conn);
                 DataTable dt = new();
                 adapter.Fill(dt);
@@ -46,12 +67,11 @@ public class ArticoliRepository
         {
             using (OleDbConnection conn = new(DatabaseManager.ConnectionString))
             {
-                string query = @"SELECT Articoli.*, Tipologia_Articoli.Descrizione, Fornitori.Rag_Soc
-                               FROM Fornitori
-                               INNER JOIN (Articoli
-                                LEFT JOIN Tipologia_Articoli ON Articoli.ID_Tipologia = Tipologia_Articoli.ID) 
-                                ON Fornitori.ID = Articoli.ID_Fornitore
-                                WHERE Articoli.ID = ?;";
+                string query = @"SELECT Articoli.*, Fornitori.Rag_Soc, Tipologia_Articoli.Descrizione
+                                FROM Tipologia_Articoli
+                                INNER JOIN (Fornitori INNER JOIN Articoli ON Fornitori.[ID] = Articoli.[ID_Fornitore]) 
+                                ON Tipologia_Articoli.[ID] = Articoli.[ID_Tipologia]
+                               WHERE Articoli.ID = ?;";
                 OleDbDataAdapter adapter = new(query, conn);
                 adapter.SelectCommand.Parameters.AddWithValue("?", id);
                 DataTable dt = new();
@@ -76,8 +96,8 @@ public class ArticoliRepository
             {
                 conn.Open();
 
-                string query = @"INSERT INTO Articoli ([Codice_interno], [Descrizione], [Giacenza], [ID_Fornitore], [ID_Tipologia], [Note])
-                               VALUES (?, ?, ?, ?, ?, ?);";
+                string query = @"INSERT INTO Articoli ([Codice_interno], [Descrizione], [Giacenza], [ID_Fornitore], [ID_Tipologia], [Prezzo_unitario], [Note])
+                               VALUES (?, ?, ?, ?, ?, ?, ?);";
 
                 using (OleDbCommand cmd = new(query, conn))
                 {
@@ -86,6 +106,11 @@ public class ArticoliRepository
                     cmd.Parameters.AddWithValue("?", articoloRow["Giacenza"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", articoloRow["ID_Fornitore"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", articoloRow["ID_Tipologia"] ?? DBNull.Value);
+                    
+                    // Specifica il tipo OleDbType per Prezzo_unitario per preservare i decimali
+                    var prezzoParam = cmd.Parameters.AddWithValue("?", articoloRow["Prezzo_unitario"] ?? DBNull.Value);
+                    prezzoParam.OleDbType = OleDbType.Currency;
+                    
                     cmd.Parameters.AddWithValue("?", articoloRow["Note"] ?? DBNull.Value);
 
                     cmd.ExecuteNonQuery();
@@ -111,7 +136,7 @@ public class ArticoliRepository
 
                 string query = @"UPDATE Articoli SET 
                                [Codice_interno] = ?, [Descrizione] = ?, [Giacenza] = ?, 
-                               [ID_Fornitore] = ?, [ID_Tipologia] = ?, [Note] = ?
+                               [ID_Fornitore] = ?, [ID_Tipologia] = ?, [Prezzo_unitario] = ?, [Note] = ?
                                WHERE [ID] = ?;";
 
                 using (OleDbCommand cmd = new(query, conn))
@@ -121,6 +146,11 @@ public class ArticoliRepository
                     cmd.Parameters.AddWithValue("?", articoloRow["Giacenza"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", articoloRow["ID_Fornitore"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", articoloRow["ID_Tipologia"] ?? DBNull.Value);
+                    
+                    // Specifica il tipo OleDbType per Prezzo_unitario per preservare i decimali
+                    var prezzoParam = cmd.Parameters.AddWithValue("?", articoloRow["Prezzo_unitario"] ?? DBNull.Value);
+                    prezzoParam.OleDbType = OleDbType.Currency;
+                    
                     cmd.Parameters.AddWithValue("?", articoloRow["Note"] ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("?", articoloRow["ID"]);
 

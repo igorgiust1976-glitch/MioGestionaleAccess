@@ -30,16 +30,24 @@ public static class DatabaseManager
     /// <returns>true se la connessione riesce, false altrimenti</returns>
     public static bool TestConnection()
     {
+        string dbPath = DbPath;
+        Console.WriteLine($"[DatabaseManager] Testando connessione a: {dbPath}");
+        Console.WriteLine($"[DatabaseManager] File esiste: {File.Exists(dbPath)}");
+        
         try
         {
             using (var conn = new System.Data.OleDb.OleDbConnection(ConnectionString))
             {
+                Console.WriteLine("[DatabaseManager] Apertura connessione in corso...");
                 conn.Open();
+                Console.WriteLine("[DatabaseManager] Connessione riuscita!");
                 return true;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Console.WriteLine($"[DatabaseManager] ERRORE di connessione: {ex.Message}");
+            Console.WriteLine($"[DatabaseManager] Stack: {ex.StackTrace}");
             return false;
         }
     }

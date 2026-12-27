@@ -154,7 +154,7 @@ public class EventiRepository
     }
 
     /// <summary>
-    /// Elimina un evento dal database per ID
+    /// Elimina un evento per ID insieme ai suoi ordini, alle righe ordine e ai resi
     /// </summary>
     public void Delete(int id)
     {
@@ -164,12 +164,29 @@ public class EventiRepository
             {
                 conn.Open();
 
-                string query = "DELETE FROM Evento WHERE ID = ?;";
-
-                using (OleDbCommand cmd = new(query, conn))
+                // Le tabelle figlie vanno eliminate prima di quelle a cui fanno riferimento
+                string[] queries =
                 {
-                    cmd.Parameters.AddWithValue("?", id);
-                    cmd.ExecuteNonQuery();
+                    @"DELETE FROM Ordini_clienti_righe WHERE ID_testata IN
+                      (SELECT ID FROM Ordini_clienti_testata WHERE ID_Evento = ?);",
+                    "DELETE FROM Ordini_clienti_testata WHERE ID_Evento = ?;",
+                    "DELETE FROM Resi WHERE ID_Evento = ?;",
+                    "DELETE FROM Evento WHERE ID = ?;"
+                };
+
+                // Senza Commit la transazione viene annullata: o si elimina tutto o niente
+                using (OleDbTransaction transaction = conn.BeginTransaction())
+                {
+                    foreach (string query in queries)
+                    {
+                        using (OleDbCommand cmd = new(query, conn, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("?", id);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+
+                    transaction.Commit();
                 }
             }
         }
