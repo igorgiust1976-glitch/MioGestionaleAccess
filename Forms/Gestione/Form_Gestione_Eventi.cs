@@ -11,6 +11,8 @@ public partial class Form_Gestione_Eventi : Form
 {
     private readonly EventiRepository eventiRepository = new();
     private readonly OrdiniClientiTestaRepository ordiniClientiTestaRepository = new();
+    private readonly DdtTestataRepository ddtTestataRepository = new();
+    private readonly DdtRigheRepository ddtRigheRepository = new();
     private DataTable? datiEventi;
 
     public Form_Gestione_Eventi()
@@ -25,6 +27,7 @@ public partial class Form_Gestione_Eventi : Form
         
         ConfiguraDataGridView();
         dataGridViewEventi.SelectionChanged += (s, ev) => CaricaOrdiniEvento();
+        dataGridViewOrdini.SelectionChanged += (s, ev) => CaricaDDTOrdine();
         CaricaEventi();
         CaricaOrdiniEvento();
 
@@ -36,6 +39,9 @@ public partial class Form_Gestione_Eventi : Form
         buttonAggiungiOrdine.Click += (s, ev) => buttonAggiungiOrdine_Click();
         buttonModificaOrdine.Click += (s, ev) => buttonModificaOrdine_Click();
         buttonEliminaOrdine.Click += (s, ev) => buttonEliminaOrdine_Click();
+        buttonCreaDDT.Click += (s, ev) => buttonCreaDDT_Click();
+        buttonEliminaDDT.Click += (s, ev) => buttonEliminaDDT_Click();
+        buttonStampaDDT.Click += (s, ev) => buttonStampaDDT_Click();
         dataGridViewEventi.ColumnHeaderMouseClick += (s, ev) => Form_Principale.EvidenziaDatePassate(dataGridViewEventi);
     }
 
@@ -284,11 +290,267 @@ public partial class Form_Gestione_Eventi : Form
             dataGridViewOrdini.Columns["Data_Ordine"]!.DefaultCellStyle.Format = "dd/MM/yyyy";
             dataGridViewOrdini.Columns["Rag_Soc"]!.HeaderText = "Cliente";
             dataGridViewOrdini.Columns["Note_Ordine"]!.HeaderText = "Note";
+            dataGridViewOrdini.Columns["Bloccato"]!.HeaderText = "Bloccato";
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Errore nel caricamento degli ordini: {ex.Message}", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private int? DdtSelezionato() =>
+        dataGridViewDDT.SelectedRows.Count > 0 && dataGridViewDDT.SelectedRows[0].Cells["ID"].Value is int id ? id : null;
+
+    /// <summary>
+    /// Mostra i DDT dell'ordine selezionato
+    /// </summary>
+    private void CaricaDDTOrdine()
+    {
+        try
+        {
+            if (OrdineSelezionato() is not int idOrdine)
+            {
+                dataGridViewDDT.DataSource = null;
+                return;
+            }
+
+            dataGridViewDDT.DataSource = ddtTestataRepository.GetByIdOrdine(idOrdine);
+            if (dataGridViewDDT.Columns.Contains("ID_Ordine"))
+                dataGridViewDDT.Columns["ID_Ordine"]!.Visible = false;
+            dataGridViewDDT.Columns["ID"]!.HeaderText = "N. DDT";
+            dataGridViewDDT.Columns["Data_DDT"]!.HeaderText = "Data DDT";
+            dataGridViewDDT.Columns["Data_DDT"]!.DefaultCellStyle.Format = "dd/MM/yyyy";
+            dataGridViewDDT.Columns["Note"]!.HeaderText = "Note";
+            dataGridViewDDT.Columns["ID_Ordine_Residuo"]!.HeaderText = "Nuovo ordine residuo n.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Errore nel caricamento dei DDT: {ex.Message}", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void buttonCreaDDT_Click()
+    {
+        if (OrdineSelezionato() is not int idOrdine)
+        {
+            MessageBox.Show("Selezionare un ordine per cui creare il DDT.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        if (dataGridViewOrdini.SelectedRows[0].Cells["Bloccato"].Value is true)
+        {
+            MessageBox.Show("Per questo ordine è già stato emesso un DDT: non è possibile crearne un altro.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using Form_Gestione_DDT formDdt = new(idOrdine);
+        if (formDdt.ShowDialog(this) == DialogResult.OK)
+        {
+            // La creazione del DDT blocca l'ordine originale e può generare un nuovo ordine residuo:
+            // si ricarica l'intera lista ordini mantenendo selezionato l'ordine di partenza
+            CaricaOrdiniEvento();
+            foreach (DataGridViewRow riga in dataGridViewOrdini.Rows)
+            {
+                if (riga.Cells["ID"].Value is int id && id == idOrdine)
+                {
+                    riga.Selected = true;
+                    break;
+                }
+            }
+            CaricaDDTOrdine();
+        }
+    }
+
+    private void buttonEliminaDDT_Click()
+    {
+        if (DdtSelezionato() is not int idDdt || OrdineSelezionato() is not int idOrdine)
+        {
+            MessageBox.Show("Selezionare un DDT da eliminare.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        DialogResult result = MessageBox.Show(
+            $"Sei sicuro di voler eliminare il DDT n. {idDdt}?\n\nLa quantità evasa dell'ordine verrà ripristinata, l'ordine originale verrà sbloccato e l'eventuale ordine residuo generato verrà eliminato.",
+            "Conferma eliminazione",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
+
+        if (result != DialogResult.Yes)
+            return;
+
+        try
+        {
+            ddtTestataRepository.Delete(idDdt);
+            CaricaOrdiniEvento();
+            foreach (DataGridViewRow riga in dataGridViewOrdini.Rows)
+            {
+                if (riga.Cells["ID"].Value is int id && id == idOrdine)
+                {
+                    riga.Selected = true;
+                    break;
+                }
+            }
+            CaricaDDTOrdine();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Errore nell'eliminazione del DDT: {ex.Message}", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    /// <summary>
+    /// Stampa il DDT selezionato con anteprima di stampa
+    /// </summary>
+    private void buttonStampaDDT_Click()
+    {
+        if (DdtSelezionato() is not int idDdt || OrdineSelezionato() is not int idOrdine)
+        {
+            MessageBox.Show("Selezionare un DDT da stampare.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        try
+        {
+            DataTable testataDdt = ddtTestataRepository.GetById(idDdt);
+            DataTable testataOrdine = ordiniClientiTestaRepository.GetById(idOrdine);
+            DataTable righeDdt = ddtRigheRepository.GetByIdDdt(idDdt);
+
+            if (testataDdt.Rows.Count == 0 || testataOrdine.Rows.Count == 0)
+            {
+                MessageBox.Show("DDT o ordine non trovato.", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            DataRow ddt = testataDdt.Rows[0];
+            DataRow ordine = testataOrdine.Rows[0];
+
+            string titolo = $"Documento di Trasporto n. {idDdt}";
+            string evento = ordine["Nome_Evento"].ToString() ?? "";
+            string cliente = ordine["Rag_Soc"].ToString() ?? "";
+            DateTime dataDdt = ddt["Data_DDT"] is DateTime data ? data : DateTime.Today;
+            string note = ddt["Note"]?.ToString() ?? "";
+
+            List<(int NumeroRiga, string Articolo, int QuantitaInviata)> righeStampa = [];
+            foreach (DataRow riga in righeDdt.Rows)
+            {
+                righeStampa.Add((
+                    Convert.ToInt32(riga["Numero_riga"]),
+                    riga["Descrizione"]?.ToString() ?? "",
+                    Convert.ToInt32(riga["Quantita_inviata"])));
+            }
+
+            if (righeStampa.Count == 0)
+            {
+                MessageBox.Show("Non ci sono righe da stampare.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            int indiceRiga = 0;
+            System.Drawing.Printing.PrintDocument documento = new();
+            documento.BeginPrint += (s, e) => indiceRiga = 0;
+            documento.PrintPage += (s, e) => StampaPaginaDdt(e, titolo, evento, cliente, $"Ordine n. {idOrdine}", dataDdt, note, righeStampa, ref indiceRiga);
+
+            using System.Windows.Forms.PrintPreviewDialog anteprima = new()
+            {
+                Document = documento,
+                Width = 800,
+                Height = 600
+            };
+            anteprima.ShowDialog(this);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Errore durante la stampa del DDT: {ex.Message}", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private static void StampaPaginaDdt(
+        System.Drawing.Printing.PrintPageEventArgs e,
+        string titolo, string evento, string cliente, string ordine, DateTime dataDdt, string note,
+        List<(int NumeroRiga, string Articolo, int QuantitaInviata)> righeStampa,
+        ref int indiceRiga)
+    {
+        System.Drawing.Graphics grafica = e.Graphics!;
+        System.Drawing.Font fontTitolo = new("Century Gothic", 14, System.Drawing.FontStyle.Bold);
+        System.Drawing.Font fontIntestazione = new("Century Gothic", 10, System.Drawing.FontStyle.Bold);
+        System.Drawing.Font fontTesto = new("Arial Narrow", 10);
+        System.Drawing.Brush pennello = System.Drawing.Brushes.Black;
+        System.Drawing.Pen pennaGriglia = System.Drawing.Pens.Black;
+
+        int margineSinistro = 40;
+        int y = 40;
+        int altezzaRiga = 22;
+
+        grafica.DrawString(titolo, fontTitolo, pennello, margineSinistro, y);
+        y += altezzaRiga + 10;
+        grafica.DrawString($"Evento: {evento}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        grafica.DrawString($"Cliente: {cliente}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        grafica.DrawString($"Ordine collegato: {ordine}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        grafica.DrawString($"Data DDT: {dataDdt:dd/MM/yyyy}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        if (!string.IsNullOrEmpty(note))
+        {
+            grafica.DrawString($"Note: {note}", fontTesto, pennello, margineSinistro, y);
+            y += altezzaRiga;
+        }
+        y += 10;
+
+        int larghezzaDisponibile = e.MarginBounds.Right - margineSinistro;
+        int largRiga = (int)(larghezzaDisponibile * 0.1);
+        int largQuantita = (int)(larghezzaDisponibile * 0.25);
+        int largArticolo = larghezzaDisponibile - largRiga - largQuantita;
+
+        int[] larghezzeColonne = [largRiga, largArticolo, largQuantita];
+        System.Drawing.StringAlignment[] allineamenti =
+        [
+            System.Drawing.StringAlignment.Center,
+            System.Drawing.StringAlignment.Near,
+            System.Drawing.StringAlignment.Far
+        ];
+
+        void DisegnaRigaGriglia(int yRiga, string[] valori, System.Drawing.Font font)
+        {
+            int x = margineSinistro;
+            for (int colonna = 0; colonna < valori.Length; colonna++)
+            {
+                System.Drawing.Rectangle cella = new(x, yRiga, larghezzeColonne[colonna], altezzaRiga);
+                grafica.DrawRectangle(pennaGriglia, cella);
+
+                System.Drawing.Rectangle areaTesto = System.Drawing.Rectangle.Inflate(cella, -4, 0);
+                System.Drawing.StringFormat formato = new()
+                {
+                    Alignment = allineamenti[colonna],
+                    LineAlignment = System.Drawing.StringAlignment.Center
+                };
+                grafica.DrawString(valori[colonna], font, pennello, areaTesto, formato);
+                x += larghezzeColonne[colonna];
+            }
+        }
+
+        DisegnaRigaGriglia(y, ["Riga", "Articolo", "Quantità inviata"], fontIntestazione);
+        y += altezzaRiga;
+
+        while (indiceRiga < righeStampa.Count)
+        {
+            var riga = righeStampa[indiceRiga];
+            DisegnaRigaGriglia(y,
+                [riga.NumeroRiga.ToString(), riga.Articolo, riga.QuantitaInviata.ToString()],
+                fontTesto);
+            y += altezzaRiga;
+            indiceRiga++;
+
+            if (y + altezzaRiga > e.MarginBounds.Bottom && indiceRiga < righeStampa.Count)
+            {
+                e.HasMorePages = true;
+                return;
+            }
+        }
+
+        e.HasMorePages = false;
     }
 }
 

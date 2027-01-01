@@ -101,7 +101,7 @@ public class OrdiniClientiTestaRepository
         {
             using (OleDbConnection conn = new(DatabaseManager.ConnectionString))
             {
-                string query = @"SELECT Ordini_clienti_testata.ID, Ordini_clienti_testata.Data_Ordine, Cliente.Rag_Soc, Ordini_clienti_testata.Note_Ordine
+                string query = @"SELECT Ordini_clienti_testata.ID, Ordini_clienti_testata.Data_Ordine, Cliente.Rag_Soc, Ordini_clienti_testata.Note_Ordine, Ordini_clienti_testata.Bloccato
                                  FROM Ordini_clienti_testata
                                  LEFT JOIN Cliente ON Cliente.ID = Ordini_clienti_testata.ID_Cliente
                                  WHERE Ordini_clienti_testata.ID_Evento = ?
@@ -238,7 +238,8 @@ public class OrdiniClientiTestaRepository
     }
 
     /// <summary>
-    /// Elimina una testata ordine dal database
+    /// Elimina una testata ordine dal database. Rifiuta l'eliminazione se l'ordine è collegato
+    /// a un DDT (come ordine di origine o come ordine residuo generato da un DDT)
     /// </summary>
     public void Delete(int id)
     {
@@ -247,6 +248,15 @@ public class OrdiniClientiTestaRepository
             using (OleDbConnection conn = new(DatabaseManager.ConnectionString))
             {
                 conn.Open();
+
+                using (OleDbCommand check = new("SELECT COUNT(*) FROM DDT_Testata WHERE ID_Ordine = ? OR ID_Ordine_Residuo = ?;", conn))
+                {
+                    check.Parameters.AddWithValue("?", id);
+                    check.Parameters.AddWithValue("?", id);
+                    if (Convert.ToInt32(check.ExecuteScalar()) > 0)
+                        throw new InvalidOperationException("Non è possibile eliminare questo ordine perché è collegato a un DDT. Eliminare prima il DDT.");
+                }
+
                 // Prima elimina le righe associate
                 string deleteRighe = "DELETE FROM Ordini_clienti_righe WHERE ID_testata = ?;";
                 using (OleDbCommand cmd = new(deleteRighe, conn))

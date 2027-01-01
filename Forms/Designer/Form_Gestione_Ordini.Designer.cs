@@ -17,6 +17,8 @@ namespace MioGestionaleAccess.Forms.Gestione
         {
             this.buttonSalva = new System.Windows.Forms.Button();
             this.buttonChiudi = new System.Windows.Forms.Button();
+            this.buttonImportaFile = new System.Windows.Forms.Button();
+            this.buttonStampa = new System.Windows.Forms.Button();
             this.labelEvento = new System.Windows.Forms.Label();
             this.textBoxEvento = new System.Windows.Forms.TextBox();
             this.labelCliente = new System.Windows.Forms.Label();
@@ -50,6 +52,26 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.buttonChiudi.Size = new System.Drawing.Size(100, 25);
             this.buttonChiudi.TabIndex = 7;
             this.buttonChiudi.Text = "Chiudi";
+            // 
+            // buttonImportaFile
+            // 
+            this.buttonImportaFile.BackColor = System.Drawing.Color.FromArgb(51, 51, 51);
+            this.buttonImportaFile.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonImportaFile.Location = new System.Drawing.Point(224, 12);
+            this.buttonImportaFile.Name = "buttonImportaFile";
+            this.buttonImportaFile.Size = new System.Drawing.Size(160, 25);
+            this.buttonImportaFile.TabIndex = 8;
+            this.buttonImportaFile.Text = "Importa da file...";
+            // 
+            // buttonStampa
+            // 
+            this.buttonStampa.BackColor = System.Drawing.Color.FromArgb(51, 51, 51);
+            this.buttonStampa.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonStampa.Location = new System.Drawing.Point(394, 12);
+            this.buttonStampa.Name = "buttonStampa";
+            this.buttonStampa.Size = new System.Drawing.Size(100, 25);
+            this.buttonStampa.TabIndex = 9;
+            this.buttonStampa.Text = "Stampa";
             // 
             // labelEvento
             // 
@@ -166,6 +188,8 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.ClientSize = new System.Drawing.Size(900, 600);
             this.Controls.Add(this.buttonSalva);
             this.Controls.Add(this.buttonChiudi);
+            this.Controls.Add(this.buttonImportaFile);
+            this.Controls.Add(this.buttonStampa);
             this.Controls.Add(this.labelEvento);
             this.Controls.Add(this.textBoxEvento);
             this.Controls.Add(this.labelCliente);
@@ -189,6 +213,8 @@ namespace MioGestionaleAccess.Forms.Gestione
 
         private System.Windows.Forms.Button buttonSalva;
         private System.Windows.Forms.Button buttonChiudi;
+        private System.Windows.Forms.Button buttonImportaFile;
+        private System.Windows.Forms.Button buttonStampa;
         private System.Windows.Forms.Label labelEvento;
         private System.Windows.Forms.TextBox textBoxEvento;
         private System.Windows.Forms.Label labelCliente;

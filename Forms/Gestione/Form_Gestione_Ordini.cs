@@ -2,6 +2,7 @@ namespace MioGestionaleAccess.Forms.Gestione;
 
 using System.Data;
 using MioGestionaleAccess.Repositories;
+using MioGestionaleAccess.Services;
 
 /// <summary>
 /// Inserimento e modifica di un ordine cliente (testata e righe) di un evento
@@ -12,6 +13,7 @@ public partial class Form_Gestione_Ordini : Form
     private readonly OrdiniClientiRigheRepository ordiniClientiRigheRepository = new();
     private readonly EventiRepository eventiRepository = new();
     private readonly ArticoliRepository articoliRepository = new();
+    private readonly ClientiRepository clientiRepository = new();
 
     private readonly int idEvento;
     private readonly int? idOrdine;
@@ -19,6 +21,7 @@ public partial class Form_Gestione_Ordini : Form
     private DataTable articoli = new();
     private DataTable righe = new();
     private bool modificato;
+    private bool bloccato;
 
     /// <param name="idEvento">Evento a cui appartiene l'ordine</param>
     /// <param name="idOrdine">Ordine da modificare, null per un nuovo ordine</param>
@@ -48,9 +51,22 @@ public partial class Form_Gestione_Ordini : Form
             return;
         }
 
+        if (bloccato)
+        {
+            // L'ordine è bloccato perché è già stato generato un DDT: resta consultabile e stampabile, ma non modificabile
+            dateTimePickerOrdine.Enabled = false;
+            textBoxNote.ReadOnly = true;
+            dataGridViewRighe.ReadOnly = true;
+            buttonSalva.Enabled = false;
+            buttonEliminaRiga.Enabled = false;
+            buttonImportaFile.Enabled = false;
+        }
+
         buttonSalva.Click += (s, ev) => buttonSalva_Click();
         buttonChiudi.Click += (s, ev) => Close();
         buttonEliminaRiga.Click += (s, ev) => buttonEliminaRiga_Click();
+        buttonImportaFile.Click += (s, ev) => buttonImportaFile_Click();
+        buttonStampa.Click += (s, ev) => buttonStampa_Click();
         FormClosing += Form_Gestione_Ordini_FormClosing;
 
         dataGridViewRighe.EditingControlShowing += (s, ev) =>
@@ -98,7 +114,8 @@ public partial class Form_Gestione_Ordini : Form
 
         if (idOrdine.HasValue)
         {
-            Text = $"Modifica Ordine n. {idOrdine}";
+            bloccato = testata["Bloccato"] is true;
+            Text = bloccato ? $"Ordine n. {idOrdine} (bloccato da un DDT, non modificabile)" : $"Modifica Ordine n. {idOrdine}";
             if (testata["Data_Ordine"] is DateTime dataOrdine)
                 dateTimePickerOrdine.Value = dataOrdine;
             textBoxNote.Text = testata["Note_Ordine"].ToString();
@@ -255,6 +272,238 @@ public partial class Form_Gestione_Ordini : Form
         dataGridViewRighe.CancelEdit();
         riga.Delete();
         AggiornaTotale();
+    }
+
+    /// <summary>
+    /// Importa testata e righe di un ordine da un file di testo formattato, aggiungendo
+    /// le righe importate a quelle eventualmente già presenti in griglia
+    /// </summary>
+    private void buttonImportaFile_Click()
+    {
+        using OpenFileDialog dialog = new()
+        {
+            Filter = "File di testo (*.txt)|*.txt|Tutti i file (*.*)|*.*",
+            Title = "Seleziona il file ordine da importare"
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        OrdineImportato ordineImportato;
+        try
+        {
+            ordineImportato = ImportazioneOrdineService.Analizza(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Errore nella lettura del file: {ex.Message}", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        DataRow? clienteTrovato = clientiRepository.GetAll().AsEnumerable()
+            .FirstOrDefault(riga => string.Equals(riga.Field<string>("Rag_Soc")?.Trim(), ordineImportato.Cliente, StringComparison.OrdinalIgnoreCase));
+
+        if (clienteTrovato == null)
+        {
+            MessageBox.Show($"Il cliente \"{ordineImportato.Cliente}\" indicato nel file non è stato trovato in anagrafica. Importazione annullata.", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        if (Convert.ToInt32(clienteTrovato["ID"]) != idCliente)
+        {
+            MessageBox.Show($"Il cliente \"{ordineImportato.Cliente}\" indicato nel file non corrisponde al cliente dell'evento ({textBoxCliente.Text}). Importazione annullata.", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        // Le righe già in corso di modifica vanno confermate prima di aggiungerne altre
+        dataGridViewRighe.EndEdit();
+
+        List<string> avvisi = [];
+        int righeImportate = 0;
+        foreach (RigaOrdineImportata rigaFile in ordineImportato.Righe)
+        {
+            DataRow? articolo = ImportazioneOrdineService.TrovaArticoloPiuSimile(articoli, rigaFile.DescrizioneArticolo);
+            if (articolo == null)
+            {
+                avvisi.Add($"\"{rigaFile.DescrizioneArticolo}\": nessun articolo disponibile in anagrafica, riga saltata.");
+                continue;
+            }
+
+            string descrizioneTrovata = articolo.Field<string>("Descrizione") ?? "";
+            if (!string.Equals(descrizioneTrovata.Trim(), rigaFile.DescrizioneArticolo, StringComparison.OrdinalIgnoreCase))
+                avvisi.Add($"\"{rigaFile.DescrizioneArticolo}\" importato come \"{descrizioneTrovata}\" (corrispondenza approssimata).");
+
+            DataRow nuovaRiga = righe.NewRow();
+            nuovaRiga["ID_articolo"] = articolo["ID"];
+            nuovaRiga["Qta_ordine"] = rigaFile.Quantita;
+            nuovaRiga["Prezzo_unitario"] = articolo["Prezzo_unitario"];
+            righe.Rows.Add(nuovaRiga);
+            righeImportate++;
+        }
+
+        dateTimePickerOrdine.Value = ordineImportato.DataOrdine;
+        modificato = true;
+        AggiornaTotale();
+
+        string messaggio = $"Importate {righeImportate} righe su {ordineImportato.Righe.Count}.";
+        if (avvisi.Count > 0)
+            messaggio += "\n\nAvvisi:\n" + string.Join("\n", avvisi);
+
+        MessageBox.Show(messaggio, "Importazione completata", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    /// <summary>
+    /// Stampa l'ordine corrente (testata e righe) per la gestione cartacea, con anteprima di stampa
+    /// </summary>
+    private void buttonStampa_Click()
+    {
+        dataGridViewRighe.EndEdit();
+
+        List<(int NumeroRiga, string Articolo, int? QtaOrdine, int? QtaEvaso)> righeStampa = [];
+        foreach (DataGridViewRow rigaGriglia in dataGridViewRighe.Rows)
+        {
+            if (rigaGriglia.IsNewRow || rigaGriglia.DataBoundItem is not DataRowView rigaVista)
+                continue;
+
+            DataRow riga = rigaVista.Row;
+            if (riga["ID_articolo"] is not int idArticolo)
+                continue;
+
+            string descrizione = articoli.Select($"ID = {idArticolo}").FirstOrDefault()?["Descrizione"]?.ToString() ?? "";
+            righeStampa.Add((
+                Convert.ToInt32(riga["Numero_riga"]),
+                descrizione,
+                riga["Qta_ordine"] as int?,
+                riga["Qta_evaso"] as int?));
+        }
+
+        if (righeStampa.Count == 0)
+        {
+            MessageBox.Show("Non ci sono righe da stampare.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        string titolo = idOrdine.HasValue ? $"Ordine Cliente n. {idOrdine}" : "Ordine Cliente (nuovo)";
+        string evento = textBoxEvento.Text;
+        string cliente = textBoxCliente.Text;
+        DateTime dataOrdine = dateTimePickerOrdine.Value;
+        string note = textBoxNote.Text.Trim();
+
+        // Indice della prossima riga da stampare: catturato dalla chiusura per riprendere la stampa sulla pagina successiva.
+        // L'anteprima di stampa esegue un proprio Print() per generare le pagine e un secondo Print() separato
+        // quando si avvia la stampa vera e propria: senza reset in BeginPrint il secondo giro ripartirebbe
+        // dall'indice già esaurito dal primo, stampando solo pagine vuote.
+        int indiceRiga = 0;
+        System.Drawing.Printing.PrintDocument documento = new();
+        documento.BeginPrint += (s, e) => indiceRiga = 0;
+        documento.PrintPage += (s, e) => StampaPaginaOrdine(e, titolo, evento, cliente, dataOrdine, note, righeStampa, ref indiceRiga);
+
+        using System.Windows.Forms.PrintPreviewDialog anteprima = new()
+        {
+            Document = documento,
+            Width = 800,
+            Height = 600
+        };
+        anteprima.ShowDialog(this);
+    }
+
+    private static void StampaPaginaOrdine(
+        System.Drawing.Printing.PrintPageEventArgs e,
+        string titolo, string evento, string cliente, DateTime dataOrdine, string note,
+        List<(int NumeroRiga, string Articolo, int? QtaOrdine, int? QtaEvaso)> righeStampa,
+        ref int indiceRiga)
+    {
+        System.Drawing.Graphics grafica = e.Graphics!;
+        System.Drawing.Font fontTitolo = new("Century Gothic", 14, System.Drawing.FontStyle.Bold);
+        System.Drawing.Font fontIntestazione = new("Century Gothic", 10, System.Drawing.FontStyle.Bold);
+        System.Drawing.Font fontTesto = new("Arial Narrow", 10);
+        System.Drawing.Brush pennello = System.Drawing.Brushes.Black;
+        System.Drawing.Pen pennaGriglia = System.Drawing.Pens.Black;
+        System.Drawing.Brush pennelloEvidenziazione = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 210, 210));
+
+        int margineSinistro = 40;
+        int y = 40;
+        int altezzaRiga = 22;
+
+        grafica.DrawString(titolo, fontTitolo, pennello, margineSinistro, y);
+        y += altezzaRiga + 10;
+        grafica.DrawString($"Evento: {evento}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        grafica.DrawString($"Cliente: {cliente}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        grafica.DrawString($"Data ordine: {dataOrdine:dd/MM/yyyy}", fontTesto, pennello, margineSinistro, y);
+        y += altezzaRiga;
+        if (!string.IsNullOrEmpty(note))
+        {
+            grafica.DrawString($"Note: {note}", fontTesto, pennello, margineSinistro, y);
+            y += altezzaRiga;
+        }
+        y += 10;
+
+        // Larghezze delle colonne calcolate in proporzione allo spazio stampabile della pagina
+        int larghezzaDisponibile = e.MarginBounds.Right - margineSinistro;
+        int largRiga = (int)(larghezzaDisponibile * 0.1);
+        int largQtaEvaso = (int)(larghezzaDisponibile * 0.25);
+        int largArticolo = larghezzaDisponibile - largRiga - largQtaEvaso;
+
+        int[] larghezzeColonne = [largRiga, largArticolo, largQtaEvaso];
+        System.Drawing.StringAlignment[] allineamenti =
+        [
+            System.Drawing.StringAlignment.Center,
+            System.Drawing.StringAlignment.Near,
+            System.Drawing.StringAlignment.Far
+        ];
+
+        // Disegna una riga della griglia: un rettangolo per ogni cella, con il testo allineato al suo interno.
+        // Se "evidenzia" è vero, le celle vengono riempite con uno sfondo rosso tenue (riga non evasa completamente)
+        void DisegnaRigaGriglia(int yRiga, string[] valori, System.Drawing.Font font, bool evidenzia = false)
+        {
+            int x = margineSinistro;
+            for (int colonna = 0; colonna < valori.Length; colonna++)
+            {
+                System.Drawing.Rectangle cella = new(x, yRiga, larghezzeColonne[colonna], altezzaRiga);
+                if (evidenzia)
+                    grafica.FillRectangle(pennelloEvidenziazione, cella);
+                grafica.DrawRectangle(pennaGriglia, cella);
+
+                System.Drawing.Rectangle areaTesto = System.Drawing.Rectangle.Inflate(cella, -4, 0);
+                System.Drawing.StringFormat formato = new()
+                {
+                    Alignment = allineamenti[colonna],
+                    LineAlignment = System.Drawing.StringAlignment.Center
+                };
+                grafica.DrawString(valori[colonna], font, pennello, areaTesto, formato);
+                x += larghezzeColonne[colonna];
+            }
+        }
+
+        // L'intestazione "Quantità evasa" viene mostrata in stampa come "Quantità Inviata",
+        // senza modificare il nome del campo a livello di dati/interfaccia a video
+        DisegnaRigaGriglia(y, ["Riga", "Articolo", "Quantità Inviata"], fontIntestazione);
+        y += altezzaRiga;
+
+        while (indiceRiga < righeStampa.Count)
+        {
+            var riga = righeStampa[indiceRiga];
+            // Rosso tenue sulle righe non completamente evase; la quantità evasa vuota vale zero
+            bool nonEvasa = riga.QtaOrdine is int ordinata && (riga.QtaEvaso ?? 0) < ordinata;
+            DisegnaRigaGriglia(y,
+                [
+                    riga.NumeroRiga.ToString(),
+                    riga.Articolo,
+                    riga.QtaEvaso?.ToString() ?? ""
+                ],
+                fontTesto, nonEvasa);
+            y += altezzaRiga;
+            indiceRiga++;
+
+            // Pagina piena e ci sono ancora righe: si continua su quella successiva
+            if (y + altezzaRiga > e.MarginBounds.Bottom && indiceRiga < righeStampa.Count)
+            {
+                e.HasMorePages = true;
+                return;
+            }
+        }
+
+        e.HasMorePages = false;
     }
 
     private void buttonSalva_Click()

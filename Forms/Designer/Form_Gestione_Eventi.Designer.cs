@@ -23,7 +23,7 @@ namespace MioGestionaleAccess.Forms.Gestione
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1000, 700);
+            this.ClientSize = new System.Drawing.Size(1000, 900);
             this.Icon = new System.Drawing.Icon(System.IO.Path.Combine(System.Windows.Forms.Application.StartupPath, "Resources", "app.ico"));
             this.BackColor = System.Drawing.Color.FromArgb(37, 37, 38);
             this.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
@@ -169,7 +169,7 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.dataGridViewOrdini = new System.Windows.Forms.DataGridView();
             this.dataGridViewOrdini.Location = new System.Drawing.Point(10, 392);
             this.dataGridViewOrdini.Name = "dataGridViewOrdini";
-            this.dataGridViewOrdini.Size = new System.Drawing.Size(980, 298);
+            this.dataGridViewOrdini.Size = new System.Drawing.Size(980, 160);
             this.dataGridViewOrdini.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.AllCells;
             this.dataGridViewOrdini.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dataGridViewOrdini.MultiSelect = false;
@@ -185,6 +185,82 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.dataGridViewOrdini.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
             
             // 
+            // buttonCreaDDT
+            // 
+            this.buttonCreaDDT = new System.Windows.Forms.Button();
+            this.buttonCreaDDT.Location = new System.Drawing.Point(10, 562);
+            this.buttonCreaDDT.Name = "buttonCreaDDT";
+            this.buttonCreaDDT.Size = new System.Drawing.Size(150, 25);
+            this.buttonCreaDDT.Text = "Crea DDT";
+            this.buttonCreaDDT.Font = new System.Drawing.Font("Century Gothic", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.buttonCreaDDT.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
+            this.buttonCreaDDT.BackColor = System.Drawing.Color.FromArgb(51, 151, 51);
+            this.buttonCreaDDT.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonCreaDDT.TabIndex = 9;
+            this.Controls.Add(this.buttonCreaDDT);
+
+            // 
+            // buttonEliminaDDT
+            // 
+            this.buttonEliminaDDT = new System.Windows.Forms.Button();
+            this.buttonEliminaDDT.Location = new System.Drawing.Point(170, 562);
+            this.buttonEliminaDDT.Name = "buttonEliminaDDT";
+            this.buttonEliminaDDT.Size = new System.Drawing.Size(150, 25);
+            this.buttonEliminaDDT.Text = "Elimina DDT";
+            this.buttonEliminaDDT.Font = new System.Drawing.Font("Century Gothic", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.buttonEliminaDDT.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
+            this.buttonEliminaDDT.BackColor = System.Drawing.Color.FromArgb(151, 51, 51);
+            this.buttonEliminaDDT.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonEliminaDDT.TabIndex = 10;
+            this.Controls.Add(this.buttonEliminaDDT);
+
+            // 
+            // buttonStampaDDT
+            // 
+            this.buttonStampaDDT = new System.Windows.Forms.Button();
+            this.buttonStampaDDT.Location = new System.Drawing.Point(330, 562);
+            this.buttonStampaDDT.Name = "buttonStampaDDT";
+            this.buttonStampaDDT.Size = new System.Drawing.Size(150, 25);
+            this.buttonStampaDDT.Text = "Stampa DDT";
+            this.buttonStampaDDT.Font = new System.Drawing.Font("Century Gothic", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.buttonStampaDDT.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
+            this.buttonStampaDDT.BackColor = System.Drawing.Color.FromArgb(51, 51, 51);
+            this.buttonStampaDDT.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonStampaDDT.TabIndex = 11;
+            this.Controls.Add(this.buttonStampaDDT);
+
+            // 
+            // labelDDT
+            // 
+            this.labelDDT = new System.Windows.Forms.Label();
+            this.labelDDT.Location = new System.Drawing.Point(10, 600);
+            this.labelDDT.Name = "labelDDT";
+            this.labelDDT.Size = new System.Drawing.Size(300, 20);
+            this.labelDDT.Font = new System.Drawing.Font("Century Gothic", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.labelDDT.Text = "DDT dell'ordine selezionato";
+
+            // 
+            // dataGridViewDDT
+            // 
+            this.dataGridViewDDT = new System.Windows.Forms.DataGridView();
+            this.dataGridViewDDT.Location = new System.Drawing.Point(10, 624);
+            this.dataGridViewDDT.Name = "dataGridViewDDT";
+            this.dataGridViewDDT.Size = new System.Drawing.Size(980, 260);
+            this.dataGridViewDDT.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.AllCells;
+            this.dataGridViewDDT.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dataGridViewDDT.MultiSelect = false;
+            this.dataGridViewDDT.ReadOnly = true;
+            this.dataGridViewDDT.AllowUserToAddRows = false;
+            this.dataGridViewDDT.TabIndex = 12;
+            this.dataGridViewDDT.Font = new System.Drawing.Font("Century Gothic", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.dataGridViewDDT.BackgroundColor = System.Drawing.Color.FromArgb(37, 37, 38);
+            this.dataGridViewDDT.GridColor = System.Drawing.Color.FromArgb(60, 60, 60);
+            this.dataGridViewDDT.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(51, 51, 51);
+            this.dataGridViewDDT.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
+            this.dataGridViewDDT.DefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(37, 37, 38);
+            this.dataGridViewDDT.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(204, 204, 204);
+
+            // 
             // Form controls collection
             // 
             this.Controls.AddRange(new System.Windows.Forms.Control[] {
@@ -197,7 +273,9 @@ namespace MioGestionaleAccess.Forms.Gestione
                 this.buttonModificaOrdine,
                 this.buttonEliminaOrdine,
                 this.labelOrdini,
-                this.dataGridViewOrdini
+                this.dataGridViewOrdini,
+                this.labelDDT,
+                this.dataGridViewDDT
             });
             this.ResumeLayout(false);
         }
@@ -215,6 +293,11 @@ namespace MioGestionaleAccess.Forms.Gestione
         private System.Windows.Forms.Button buttonEliminaOrdine;
         private System.Windows.Forms.Label labelOrdini;
         private System.Windows.Forms.DataGridView dataGridViewOrdini;
+        private System.Windows.Forms.Button buttonCreaDDT;
+        private System.Windows.Forms.Button buttonEliminaDDT;
+        private System.Windows.Forms.Button buttonStampaDDT;
+        private System.Windows.Forms.Label labelDDT;
+        private System.Windows.Forms.DataGridView dataGridViewDDT;
     }
 }
 
