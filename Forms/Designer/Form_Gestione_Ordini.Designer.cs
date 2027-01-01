@@ -25,7 +25,6 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.dateTimePickerOrdine = new System.Windows.Forms.DateTimePicker();
             this.labelNote = new System.Windows.Forms.Label();
             this.textBoxNote = new System.Windows.Forms.TextBox();
-            this.buttonAggiungiRiga = new System.Windows.Forms.Button();
             this.buttonEliminaRiga = new System.Windows.Forms.Button();
             this.dataGridViewRighe = new System.Windows.Forms.DataGridView();
             this.labelTotale = new System.Windows.Forms.Label();
@@ -119,21 +118,13 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.textBoxNote.Size = new System.Drawing.Size(793, 23);
             this.textBoxNote.TabIndex = 1;
             // 
-            // buttonAggiungiRiga
-            // 
-            this.buttonAggiungiRiga.BackColor = System.Drawing.Color.FromArgb(51, 51, 51);
-            this.buttonAggiungiRiga.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.buttonAggiungiRiga.Location = new System.Drawing.Point(12, 155);
-            this.buttonAggiungiRiga.Name = "buttonAggiungiRiga";
-            this.buttonAggiungiRiga.Size = new System.Drawing.Size(120, 25);
-            this.buttonAggiungiRiga.TabIndex = 2;
-            this.buttonAggiungiRiga.Text = "Aggiungi riga";
-            // 
             // buttonEliminaRiga
             // 
             this.buttonEliminaRiga.BackColor = System.Drawing.Color.FromArgb(51, 51, 51);
+            // Senza convalida la griglia non lascia la riga vuota prima del clic, evitando di eliminare la precedente
+            this.buttonEliminaRiga.CausesValidation = false;
             this.buttonEliminaRiga.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.buttonEliminaRiga.Location = new System.Drawing.Point(138, 155);
+            this.buttonEliminaRiga.Location = new System.Drawing.Point(12, 155);
             this.buttonEliminaRiga.Name = "buttonEliminaRiga";
             this.buttonEliminaRiga.Size = new System.Drawing.Size(120, 25);
             this.buttonEliminaRiga.TabIndex = 3;
@@ -141,7 +132,7 @@ namespace MioGestionaleAccess.Forms.Gestione
             // 
             // dataGridViewRighe
             // 
-            this.dataGridViewRighe.AllowUserToAddRows = false;
+            this.dataGridViewRighe.AllowUserToAddRows = true;
             this.dataGridViewRighe.AllowUserToDeleteRows = false;
             this.dataGridViewRighe.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             this.dataGridViewRighe.BackgroundColor = System.Drawing.Color.FromArgb(37, 37, 38);
@@ -183,7 +174,6 @@ namespace MioGestionaleAccess.Forms.Gestione
             this.Controls.Add(this.dateTimePickerOrdine);
             this.Controls.Add(this.labelNote);
             this.Controls.Add(this.textBoxNote);
-            this.Controls.Add(this.buttonAggiungiRiga);
             this.Controls.Add(this.buttonEliminaRiga);
             this.Controls.Add(this.dataGridViewRighe);
             this.Controls.Add(this.labelTotale);
@@ -207,7 +197,6 @@ namespace MioGestionaleAccess.Forms.Gestione
         private System.Windows.Forms.DateTimePicker dateTimePickerOrdine;
         private System.Windows.Forms.Label labelNote;
         private System.Windows.Forms.TextBox textBoxNote;
-        private System.Windows.Forms.Button buttonAggiungiRiga;
         private System.Windows.Forms.Button buttonEliminaRiga;
         private System.Windows.Forms.DataGridView dataGridViewRighe;
         private System.Windows.Forms.Label labelTotale;

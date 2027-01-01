@@ -164,9 +164,9 @@ public class OrdiniClientiRigheRepository
                     break;
                 case DataRowState.Modified:
                     Esegui(@"UPDATE Ordini_clienti_righe 
-                             SET Numero_riga = ?, ID_articolo = ?, Qta_ordine = ?
+                             SET Numero_riga = ?, ID_articolo = ?, Qta_ordine = ?, Qta_evaso = ?
                              WHERE ID = ?;",
-                        riga["Numero_riga"], riga["ID_articolo"], riga["Qta_ordine"], riga["ID"]);
+                        riga["Numero_riga"], riga["ID_articolo"], riga["Qta_ordine"], riga["Qta_evaso"], riga["ID"]);
                     break;
                 case DataRowState.Deleted:
                     Esegui("DELETE FROM Ordini_clienti_righe WHERE ID = ?;", riga["ID", DataRowVersion.Original]);

@@ -36,6 +36,10 @@ public partial class Form_Gestione_Ordini : Form
         {
             CaricaTestata();
             CaricaRighe();
+
+            // In un nuovo ordine si parte direttamente dalla scelta dell'articolo
+            if (!idOrdine.HasValue)
+                dataGridViewRighe.CurrentCell = dataGridViewRighe.Rows[0].Cells["ID_articolo"];
         }
         catch (Exception ex)
         {
@@ -46,7 +50,6 @@ public partial class Form_Gestione_Ordini : Form
 
         buttonSalva.Click += (s, ev) => buttonSalva_Click();
         buttonChiudi.Click += (s, ev) => Close();
-        buttonAggiungiRiga.Click += (s, ev) => buttonAggiungiRiga_Click();
         buttonEliminaRiga.Click += (s, ev) => buttonEliminaRiga_Click();
         FormClosing += Form_Gestione_Ordini_FormClosing;
 
@@ -63,6 +66,7 @@ public partial class Form_Gestione_Ordini : Form
                 dataGridViewRighe.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
         dataGridViewRighe.CellValueChanged += dataGridViewRighe_CellValueChanged;
+        dataGridViewRighe.CellFormatting += dataGridViewRighe_CellFormatting;
         dataGridViewRighe.DataError += (s, ev) =>
         {
             MessageBox.Show("Valore non valido: la quantità deve essere un numero intero.", "Validazione", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -113,6 +117,8 @@ public partial class Form_Gestione_Ordini : Form
         // Per un nuovo ordine l'ID 0 non esiste: si ottiene la tabella vuota con le colonne corrette
         righe = ordiniClientiRigheRepository.GetByIdTestaOrdine(idOrdine ?? 0);
         righe.Columns.Add("Totale", typeof(decimal), "ISNULL(Prezzo_unitario, 0) * ISNULL(Qta_ordine, 0)");
+        // Numera le righe create dalla riga di inserimento in fondo alla griglia
+        righe.TableNewRow += (s, ev) => ev.Row["Numero_riga"] = ProssimoNumeroRiga();
 
         ConfiguraDataGridView();
         dataGridViewRighe.DataSource = righe;
@@ -155,6 +161,14 @@ public partial class Form_Gestione_Ordini : Form
         });
         dataGridViewRighe.Columns.Add(new DataGridViewTextBoxColumn
         {
+            Name = "Qta_evaso",
+            DataPropertyName = "Qta_evaso",
+            HeaderText = "Qtà evasa",
+            Width = 100,
+            DefaultCellStyle = allaDestra
+        });
+        dataGridViewRighe.Columns.Add(new DataGridViewTextBoxColumn
+        {
             Name = "Totale",
             DataPropertyName = "Totale",
             HeaderText = "Totale",
@@ -180,6 +194,16 @@ public partial class Form_Gestione_Ordini : Form
         AggiornaTotale();
     }
 
+    private void dataGridViewRighe_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || dataGridViewRighe.Rows[e.RowIndex].DataBoundItem is not DataRowView riga)
+            return;
+
+        // Rosso tenue sulle righe non completamente evase; la quantità evasa vuota vale zero
+        if (riga["Qta_ordine"] is int ordinata && (riga["Qta_evaso"] as int? ?? 0) < ordinata)
+            e.CellStyle!.BackColor = Color.FromArgb(110, 55, 55);
+    }
+
     private void AggiornaTotale()
     {
         object somma = righe.Compute("SUM(Totale)", "");
@@ -187,23 +211,41 @@ public partial class Form_Gestione_Ordini : Form
         labelTotale.Text = $"Totale ordine: {totale:C2}";
     }
 
-    private void buttonAggiungiRiga_Click()
+    private int ProssimoNumeroRiga()
     {
-        if (!dataGridViewRighe.EndEdit())
-            return;
-
         object massimo = righe.Compute("MAX(Numero_riga)", "");
-        DataRow nuova = righe.NewRow();
-        nuova["Numero_riga"] = massimo == DBNull.Value ? 1 : Convert.ToInt32(massimo) + 1;
-        righe.Rows.Add(nuova);
+        return massimo == DBNull.Value ? 1 : Convert.ToInt32(massimo) + 1;
+    }
 
-        dataGridViewRighe.CurrentCell = dataGridViewRighe.Rows[dataGridViewRighe.Rows.Count - 1].Cells["ID_articolo"];
-        dataGridViewRighe.Focus();
+    // Inserimento da tastiera: Invio passa da Articolo a Quantità e poi all'articolo della riga successiva
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.Enter
+            && dataGridViewRighe.ContainsFocus
+            && dataGridViewRighe.CurrentCell is { } cella
+            && dataGridViewRighe.EditingControl is not ComboBox { DroppedDown: true })
+        {
+            string colonna = dataGridViewRighe.Columns[cella.ColumnIndex].Name;
+            if (colonna is "ID_articolo" or "Qta_ordine")
+            {
+                if (!dataGridViewRighe.EndEdit())
+                    return true;
+
+                int riga = cella.RowIndex;
+                if (colonna == "ID_articolo")
+                    dataGridViewRighe.CurrentCell = dataGridViewRighe.Rows[riga].Cells["Qta_ordine"];
+                else if (riga + 1 < dataGridViewRighe.Rows.Count)
+                    dataGridViewRighe.CurrentCell = dataGridViewRighe.Rows[riga + 1].Cells["ID_articolo"];
+                return true;
+            }
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     private void buttonEliminaRiga_Click()
     {
-        if (dataGridViewRighe.CurrentRow?.DataBoundItem is not DataRowView riga)
+        if (dataGridViewRighe.CurrentRow is not { IsNewRow: false, DataBoundItem: DataRowView riga })
         {
             MessageBox.Show("Selezionare una riga da eliminare.", "Avviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
@@ -211,7 +253,7 @@ public partial class Form_Gestione_Ordini : Form
 
         // La cancellazione diventa definitiva solo con Salva
         dataGridViewRighe.CancelEdit();
-        riga.Row.Delete();
+        riga.Delete();
         AggiornaTotale();
     }
 
@@ -219,15 +261,30 @@ public partial class Form_Gestione_Ordini : Form
     {
         if (!dataGridViewRighe.EndEdit())
             return;
-        BindingContext![righe].EndCurrentEdit();
+        // La riga di inserimento lasciata vuota non va registrata
+        if (dataGridViewRighe.CurrentRow?.IsNewRow == true)
+            BindingContext![righe].CancelCurrentEdit();
+        else
+            BindingContext![righe].EndCurrentEdit();
 
         foreach (DataGridViewRow rigaGriglia in dataGridViewRighe.Rows)
         {
+            if (rigaGriglia.IsNewRow)
+                continue;
+
             DataRow riga = ((DataRowView)rigaGriglia.DataBoundItem!).Row;
             if (riga["ID_articolo"] == DBNull.Value || riga["Qta_ordine"] is not int quantita || quantita <= 0)
             {
                 MessageBox.Show("Ogni riga deve avere un articolo e una quantità maggiore di zero.", "Validazione", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 dataGridViewRighe.CurrentCell = rigaGriglia.Cells[riga["ID_articolo"] == DBNull.Value ? "ID_articolo" : "Qta_ordine"];
+                return;
+            }
+
+            // La quantità evasa è facoltativa
+            if (riga["Qta_evaso"] is int evasa && evasa < 0)
+            {
+                MessageBox.Show("La quantità evasa non può essere negativa.", "Validazione", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                dataGridViewRighe.CurrentCell = rigaGriglia.Cells["Qta_evaso"];
                 return;
             }
         }
